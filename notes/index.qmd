@@ -1,0 +1,16 @@
+---
+title: "Notes"
+subtitle: "Short explanations of statistics, genetics and data science ideas, one idea per note."
+listing:
+  contents: "posts/*/index.qmd"
+  type: default
+  sort: "date desc"
+  categories: true
+  fields: [image, date, title, description, categories, reading-time]
+  feed: true
+  date-format: "D MMM YYYY"
+page-layout: full
+title-block-banner: false
+---
+
+[[]{.bi .bi-rss} Subscribe (RSS)](index.xml){.btn-pill}

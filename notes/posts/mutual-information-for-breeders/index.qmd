@@ -1,0 +1,148 @@
+---
+title: "Mutual information explained for breeders"
+description: "What mutual information measures, why it sees gene actions that correlation misses, and how MIBLUP puts it inside the mixed model, with an interactive example and applications in plant breeding."
+date: 2026-11-16
+image: ../../../images/projects/miblup-qtl-enrichment.png
+categories: [Information theory, Genomic selection, MIBLUP, Plant breeding]
+toc: true
+toc-location: left
+toc-title: "In this note"
+---
+
+Correlation is the breeder's everyday tool: the correlation between a marker and yield, between two environments, between two traits. But correlation answers one narrow question: **is there a straight-line relationship?** Many things breeders care about are not straight lines. **Mutual information** answers a broader question: **does knowing one thing tell me anything about the other?**
+
+This note explains the idea with no heavy maths first, then shows how I use it in **MIBLUP**, my genomic selection method, and where else it helps in breeding.
+
+## 1. The intuition: uncertainty that disappears
+
+Imagine you must guess whether a wheat line will be in the low, medium or high yield class. With no information, you are uncertain. Now someone tells you the line's genotype at one SNP. If your guess becomes much easier, that SNP carries **information** about yield. If it doesn't help at all, it carries none.
+
+Shannon's **entropy** measures that uncertainty in bits:
+
+$$
+H(Y) = -\sum_y p(y)\,\log_2 p(y).
+$$
+
+Three equally likely yield classes give $H = \log_2 3 \approx 1.58$ bits of uncertainty. **Mutual information** is how many of those bits disappear once you know the genotype $X$:
+
+$$
+I(X;Y) = H(Y) - H(Y \mid X) = H(X) + H(Y) - H(X,Y).
+$$
+
+Two properties make it useful:
+
+- $I(X;Y) \ge 0$, and $I(X;Y) = 0$ **only** when $X$ and $Y$ are independent.
+- It makes **no assumption about the shape** of the relationship: linear, curved, step-like, anything.
+
+## 2. Where correlation fails: gene action
+
+Code a SNP as 0, 1, 2 copies of an allele. Pearson correlation with the phenotype only sees the **linear (additive)** part of the effect. That works for additive genes, but not for overdominance, where the heterozygote is best, as in many cases of heterosis.
+
+Pick a gene action below and watch both measures.
+
+```{ojs}
+//| echo: false
+viewof action = Inputs.radio(
+  ["No effect", "Additive", "Complete dominance", "Overdominance"],
+  {label: "Gene action", value: "Overdominance"})
+viewof effect = Inputs.range([0, 2], {step: 0.1, value: 1.2, label: "Effect size (in residual SD)"})
+
+// Genotype means for 0, 1, 2 copies (Hardy–Weinberg, p = 0.5)
+means = ({
+  "No effect": [0, 0, 0],
+  "Additive": [-effect, 0, effect],
+  "Complete dominance": [-effect, effect, effect],
+  "Overdominance": [-effect, effect, -effect]
+})[action]
+freqs = [0.25, 0.5, 0.25]
+
+// Normal CDF (Abramowitz–Stegun erf approximation)
+erf = x => { const s = Math.sign(x); x = Math.abs(x);
+  const t = 1 / (1 + 0.3275911 * x);
+  const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+  return s * y; }
+Phi = z => 0.5 * (1 + erf(z / Math.SQRT2))
+
+stats = {
+  // Pearson correlation between genotype code and phenotype (residual SD = 1)
+  const xbar = 1, mbar = d3.sum(freqs.map((p, g) => p * means[g]));
+  const cov = d3.sum(freqs.map((p, g) => p * (g - xbar) * (means[g] - mbar)));
+  const varx = 0.5, vary = d3.sum(freqs.map((p, g) => p * (means[g] - mbar) ** 2)) + 1;
+  const r = cov / Math.sqrt(varx * vary);
+  // Mutual information with the phenotype cut into 10 equal-width classes (as in MIBLUP)
+  const lo = Math.min(...means) - 3, hi = Math.max(...means) + 3, k = 10;
+  const edges = d3.range(k + 1).map(i => lo + i * (hi - lo) / k);
+  edges[0] = -Infinity; edges[k] = Infinity;
+  const pyg = means.map(m => d3.range(k).map(b => Phi(edges[b + 1] - m) - Phi(edges[b] - m)));
+  const py = d3.range(k).map(b => d3.sum(freqs.map((p, g) => p * pyg[g][b])));
+  let mi = 0;
+  freqs.forEach((p, g) => pyg[g].forEach((q, b) => { if (q > 1e-12) mi += p * q * Math.log2(q / py[b]); }));
+  return {r, r2: r * r, mi};
+}
+
+html`<div class="stats" style="margin-top:0.5rem">
+  <div class="stat"><span class="stat-num">${stats.r2.toFixed(3)}</span><span class="stat-label">r² (what correlation sees)</span></div>
+  <div class="stat"><span class="stat-num">${stats.mi.toFixed(3)} bits</span><span class="stat-label">mutual information</span></div>
+</div>`
+
+Plot.plot({
+  height: 240, width: Math.max(width, 420), marginLeft: 50,
+  style: {fontSize: "13px"},
+  x: {domain: ["aa (0)", "Aa (1)", "AA (2)"], label: "SNP genotype"},
+  y: {domain: [-2.6, 2.6], label: "mean phenotype", grid: true},
+  marks: [
+    Plot.ruleY([0], {stroke: "#bbb"}),
+    Plot.line(means.map((m, g) => ({g: ["aa (0)", "Aa (1)", "AA (2)"][g], m})), {x: "g", y: "m", stroke: "#2e7d4f", strokeWidth: 2}),
+    Plot.dot(means.map((m, g) => ({g: ["aa (0)", "Aa (1)", "AA (2)"][g], m})), {x: "g", y: "m", r: 8, fill: "#2e7d4f"})
+  ]
+})
+```
+
+With **overdominance** the correlation is exactly zero: the line goes up and comes back down, so the "slope" is flat. Yet the SNP clearly matters, and mutual information says so. With **dominance**, correlation sees only part of the effect. Only when the action is purely **additive** do both measures agree on what matters.
+
+::: {.callout-note}
+## The breeder's reading
+A marker with low correlation is not necessarily useless. It may act through dominance or epistasis, which an additive linear model under-weights. Mutual information is a **universal dependence detector**: it flags the marker whatever its gene action.
+:::
+
+## 3. How MIBLUP uses it
+
+GBLUP, the industry standard for genomic selection, treats every SNP as equally important a priori: the infinitesimal model. When a trait has a few genes of large effect, GBLUP dilutes them among thousands of neutral markers.
+
+**MIBLUP** keeps GBLUP's speed and mixed-model algebra but lets mutual information decide how much each marker counts:
+
+1. On the **training set only**, cut the phenotype into 10 classes and compute $I_j$ between each SNP and the phenotype.
+2. Turn information into weights, $w_j = I_j / \bar I$, so they average 1 and **redistribute** variance rather than inflate it.
+3. Build the weighted relationship matrix $\mathbf G_{MI} \propto \mathbf Z \mathbf W \mathbf Z^\top$ and fit the usual mixed model.
+
+The key result is that this is **still a mixed model**. Each marker effect gets its own prior variance, $\operatorname{Var}(\beta_j) = w_j\,\sigma^2_u$. Equivalently, it is a ridge regression where each SNP has its own penalty $\lambda / w_j$. Informative markers are shrunk little, noise markers a lot, and when all weights are 1 it becomes GBLUP again. The full derivation and the R code are in the [MIBLUP deep dive](../../../projects/miblup/index.qmd).
+
+**What it achieved in simulation** (12 scenarios × 100 replicates): accuracy against the true genetic value rose from 0.360 (GBLUP) to 0.612 (MIBLUP), about 66% of Random Forest's gain at one fifth of its computing time. The top 5% of MI markers were enriched in true QTLs **9.1×** on average.
+
+## 4. Applications in breeding
+
+Mutual information is a general tool. These are the uses I have tested or am developing:
+
+| Application | Question it answers | Where to see it |
+|---|---|---|
+| **Genomic selection** | Which markers deserve more weight in prediction? | [MIBLUP](../../../projects/miblup/index.qmd) |
+| **Marker interpretation** | Which genome regions drive a trait? (a GWAS-like map at no extra cost) | MIBLUP on the MAGIC bean population: top markers fall in known QTL regions 22–39× more often than chance |
+| **G×E networks** | Do two environments rank cultivars alike, even non-linearly? | [Nordic barley](../../../projects/nordic-barley/index.qmd): information left after factor-analytic models |
+| **Stability** | Is a genotype's performance predictable across environments? | Shannon entropy as a stability index in German wheat trials ([MIBLUP](../../../projects/miblup/index.qmd), BRIWECS tab) |
+| **Multi-trait selection** | How to weight traits without arbitrary economic weights? | MI-weighted selection index in wheat ([Open Science](../../../open-science.qmd)) |
+| **High-throughput phenotyping** | Which drone-image features relate to yield or stress? | Next step of my PhD |
+
+## 5. Caveats worth knowing
+
+- **Small samples inflate MI.** The plug-in estimate is biased upwards, roughly $(|X|-1)(|Y|-1)/(2n\ln 2)$ bits. Use a permutation correction (as in the Nordic barley project) or the Miller–Madow correction.
+- **Discretization matters.** Equal-width classes are sensitive to outliers; check that rankings are stable across the number of classes.
+- **Use the training set only.** Computing MI on all the data and then cross-validating leaks information and inflates accuracy.
+- **Marginal, not magic.** MI of a single marker cannot see pure epistasis that has no marginal effect.
+
+## Key takeaways
+
+1. **Correlation measures straight lines; mutual information measures any dependence.**
+2. Low correlation does not mean a marker is useless: dominance and overdominance hide from it.
+3. MIBLUP brings that information into GBLUP **without leaving the mixed model**: same solver, same interpretation, smarter weights.
+
+*Questions or ideas for applying this to your data? [Write to me](mailto:raruizc@usp.br).*

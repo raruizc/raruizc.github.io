@@ -27,6 +27,9 @@ website:
       - href: research.qmd
         text: Research
         icon: journal-text
+      - href: notes/index.qmd
+        text: Notes
+        icon: pencil-square
       - href: open-science.qmd
         text: Open Science
         icon: unlock
