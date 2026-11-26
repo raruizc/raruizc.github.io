@@ -121,6 +121,13 @@ For yield, the MI weights stayed close to 1 and the weighted matrix was almost i
 
 The plug-in MI estimator is biased upwards with small samples, equal-width classes are sensitive to extreme values, the uncertainty in the weights is not propagated to the BLUPs, and single-marker MI cannot capture pure epistasis. Next steps include correcting the MI bias, using the weighted matrix in multi-environment models, comparing with GWAS-based weights, and simulating from real genotypes.
 
+## Acknowledgments
+
+::: {.affiliations}
+[![](../../images/capes-logo.png){fig-alt="CAPES – Coordenação de Aperfeiçoamento de Pessoal de Nível Superior"}](https://www.gov.br/capes/){.aff title="CAPES"}
+[This study was financed in part by the **Coordenação de Aperfeiçoamento de Pessoal de Nível Superior – Brasil (CAPES)** – Finance Code 001.]{.aff-text}
+:::
+
 ::: {.callout-note}
 ## Status
 The full paper is a **preprint in preparation**. Data sources: Díaz et al. (2020), *BMC Genomics* 21:799 ([doi:10.7910/DVN/JR4X4C](https://doi.org/10.7910/DVN/JR4X4C)); Wang et al. (2025), *Scientific Data* 12:64 ([doi:10.1038/s41597-024-04332-7](https://doi.org/10.1038/s41597-024-04332-7)).

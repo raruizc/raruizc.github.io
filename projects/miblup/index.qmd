@@ -316,4 +316,9 @@ The most useful application was **stability**. An MI-weighted multi-trait index 
 - **Epistasis:** MI is marginal, so it cannot see pure epistasis without a marginal effect.
 - **Uncertainty in W** is not propagated to the BLUPs. Next: validation in populations with real linkage disequilibrium, multi-trait and multi-environment models with $\mathbf G_{MI}$, and MI between drone-image features and phenotypes.
 
+::: {.affiliations}
+[![](../../images/capes-logo.png){fig-alt="CAPES – Coordenação de Aperfeiçoamento de Pessoal de Nível Superior"}](https://www.gov.br/capes/){.aff title="CAPES"}
+[This study was financed in part by the **Coordenação de Aperfeiçoamento de Pessoal de Nível Superior – Brasil (CAPES)** – Finance Code 001.]{.aff-text}
+:::
+
 **Skills shown:** quantitative genetics, mixed-model theory, information theory, Monte Carlo simulation, cross-validation, corrected inference for cross-validation, interactive visualization, R (`rrBLUP`, `randomForest`, ASReml-R, and my own mixed-model package `mmlab`).
