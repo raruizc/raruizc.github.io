@@ -260,41 +260,60 @@ Plot.plot({
 | **MIBLUP** | **0.426** | **0.612** | **4.699** | **5.2** |
 | Random Forest | 0.510 | 0.740 | 4.653 | 26.2 |
 
-MIBLUP was better than GBLUP in **97–100% of the replicates** of every scenario (paired t-test, p ≤ 10⁻²⁹). Random Forest is still more accurate, but MIBLUP recovers about **66%** of its gain over GBLUP with **one fifth** of its time, and it stays a mixed model with variance components, BLUPs and per-marker interpretation. The smallest gain was in the purely additive scenario with 30 QTLs (C2), the closest to the infinitesimal model, as theory predicts.
+MIBLUP was better than GBLUP in **99–100% of the replicates** of every scenario for cor(ŷ, g), and in 97–100% for cor(ŷ, y) (paired t-test, p ≤ 10⁻²⁹). Random Forest is still more accurate, but MIBLUP recovers about **66%** of its gain over GBLUP with **one fifth** of its time, and it stays a mixed model with variance components, BLUPs and per-marker interpretation. The smallest gain was in the purely additive scenario with 30 QTLs (C2), the closest to the infinitesimal model, as theory predicts.
 
 ### Interpretability: QTL enrichment
 
-Among the top 5% of SNPs ranked by MI, causal QTLs appeared on average **9.1×** more often than by chance (range 4.1× to 12.6×). Breeders get a GWAS-like map for free during genomic prediction.
+Among the top 5% of SNPs ranked by MI, causal QTLs appeared on average **9.1×** more often than by chance: 8.4× to 12.6× in the scenarios with 10 QTLs and 4.1× to 8.3× with 30. The more concentrated the architecture, the better MI separates signal from noise, and breeders get a GWAS-like map for free during genomic prediction.
 
 ## Real data
+
+Both data sets were analysed with 5-fold × 3-repeat cross-validation (15 partitions), with MI and weights recomputed on the training set of every partition. Because partitions share most of their training lines, differences between methods were tested with the **Nadeau–Bengio corrected t-test**, which is more honest than the usual paired test. All models were fitted with **mmlab**, my own R package for mixed models. Full details are on the [RBras 2026 talk page](../../talks/miblup-rbras/index.qmd).
 
 ::: {.panel-tabset}
 ## MAGIC common bean (CIAT)
 
-444–602 lines × ~12,200 SNPs (Diaz et al., 2020). The top-1% MI markers fall in previously mapped QTL regions **22–39× more often than chance** for yield, maturity, seed iron and pod harvest index. Prediction of yield (3 × 5-fold CV): MIBLUP r = 0.251 vs GBLUP r = 0.245, the same accuracy with interpretable weights.
+**596 lines and 12,365 SNPs** after quality control (Díaz et al., 2020), evaluated under drought; 2014 BLUEs.
+
+| Trait | GBLUP | MIBLUP | Partitions won | Corrected p |
+|---|---|---|---|---|
+| Yield | 0.198 | 0.196 | 7 of 15 | 0.76 |
+| **Days to maturity** | 0.623 | **0.634** | **14 of 15** | **0.041** |
+| Seed iron | 0.405 | 0.408 | 11 of 15 | 0.47 |
+
+The gain depends on the trait's architecture. For **yield**, a diffuse trait, the MI weights stayed close to 1 and the weighted matrix was almost identical to GBLUP's (correlation 0.99), so the two methods tie. For **maturity**, which has large-effect QTLs, MIBLUP won in 14 of 15 partitions. The top 1% MI markers fell inside previously mapped QTL regions **22–39× more often than chance** (yield 39.3×, maturity 39.0×, seed iron 29.7×, pod harvest index 22.2×).
+
+The study also separated two effects that the original MIBLUP comparison mixed: standardizing the markers (+0.008) and weighting them by MI (+0.006) had similar effects on yield, and neither was significant on its own.
 
 ![Manhattan plot of mutual information for yield](../../images/projects/miblup-manhattan.png){.lightbox}
 
 ## QTL enrichment
 
-![QTL enrichment of the top MI markers](../../images/projects/miblup-qtl-enrichment.png){.lightbox}
-
-## Cross-validation
-
-![Cross-validation accuracy: GBLUP vs MIBLUP](../../images/projects/miblup-cv.png){.lightbox}
+![QTL enrichment of the top MI markers in the MAGIC bean population](../../images/projects/miblup-qtl-enrichment.png){.lightbox}
 
 ## German wheat (BRIWECS)
 
-Multi-environment trials (Wang et al., 2025): normalized MI with permutation bias correction, an MI-weighted multi-trait index and an entropy-based stability measure to find "superior and stable" genotypes.
+**213 winter wheat cultivars and 50,999 SNPs** from the BRIWECS multi-environment trials (Wang et al., 2025).
+
+| Trait | GBLUP | MIBLUP (10 classes) | Corrected p |
+|---|---|---|---|
+| Grain yield | 0.863 | 0.863 | 0.98 |
+| Heading date | 0.771 | 0.765 | 0.32 |
+| Plant height | 0.644 | 0.639 | 0.35 |
+| Yellow rust | 0.656 | 0.667 | 0.22 |
+
+The four agronomic traits tied. With only 213 cultivars, about half of the estimated MI was estimation bias, which dilutes the weights.
+
+The most useful application was **stability**. An MI-weighted multi-trait index (yield, protein, thousand-grain weight and ears per area) was computed in 45 trial conditions, and the Shannon entropy of each cultivar's quartile across conditions measured how consistently it ranks. Raw entropy mostly repeats merit (72% explained by a parabola), but once merit is removed, **MIBLUP predicted the remaining stability better than GBLUP (0.201 → 0.255, 13 of 15 partitions, p = 0.041)**. The most informative markers were on chromosome 2A (758–781 Mb) and 2D.
 
 ![Multi-trait merit vs entropy stability](../../images/projects/miblup-wheat-entropy.png){.lightbox}
 :::
 
 ## Limitations and next steps
 
-- **Plug-in MI bias** of about $(|X|-1)(|Y|-1)/(2n\ln 2) \approx 0.03$ bit with $n = 480$. Next: the Miller–Madow correction.
+- **Plug-in MI bias** of about $(|X|-1)(|Y|-1)/(2n\ln 2) \approx 0.03$ bit with $n = 480$; in the wheat panel ($n = 213$) about half of the estimated MI was bias. Next: correcting the bias (e.g. Miller–Madow or permutation).
 - **Equal-width discretization** is sensitive to extreme values; the number of classes needs exploring (in wheat the ranking was stable between 4 and 8).
 - **Epistasis:** MI is marginal, so it cannot see pure epistasis without a marginal effect.
 - **Uncertainty in W** is not propagated to the BLUPs. Next: validation in populations with real linkage disequilibrium, multi-trait and multi-environment models with $\mathbf G_{MI}$, and MI between drone-image features and phenotypes.
 
-**Skills shown:** quantitative genetics, mixed-model theory, information theory, Monte Carlo simulation, cross-validation, interactive visualization, R (`rrBLUP`, `randomForest`, ASReml-R).
+**Skills shown:** quantitative genetics, mixed-model theory, information theory, Monte Carlo simulation, cross-validation, corrected inference for cross-validation, interactive visualization, R (`rrBLUP`, `randomForest`, ASReml-R, and my own mixed-model package `mmlab`).
