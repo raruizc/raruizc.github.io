@@ -3,6 +3,7 @@ project:
   output-dir: _site
   resources:
     - projects/tahiti-lemon/interactive/*.html
+    - talks/miblup-rbras/slides.html
 
 website:
   title: "Ricardo Ruiz-Cardozo"

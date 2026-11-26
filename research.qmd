@@ -25,7 +25,15 @@ Full and up-to-date list: [ORCID 0009-0003-9162-8396](https://orcid.org/0009-000
 MSc dissertation, Universidade Federal de Lavras (UFLA), 2024.\
 [[]{.bi .bi-bank} Repository UFLA](http://repositorio.ufla.br/jspui/handle/1/59063){.btn-pill} [[]{.bi .bi-github} Code on GitHub](https://github.com/raruizc/Adaptability_Stability_Wheat){.btn-pill}
 
+## Talks
+
+**MIBLUP: weighting the genomic relationship matrix by mutual information in plant breeding**\
+Oral presentation, 70th RBras (Brazilian Region of the International Biometric Society), UNICAMP, 2026. With Marcelo Andrade da Silva and Cristian Marcelo Villegas Lobos.\
+[[]{.bi .bi-easel} Slides and study summary](talks/miblup-rbras/index.qmd){.btn-pill .solid}
+
 ## Work in progress
+
+**MIBLUP: weighting the genomic matrix by mutual information in linear mixed models, applied to plant breeding.** Preprint in preparation. [Read the summary](talks/miblup-rbras/index.qmd#the-study-in-brief).
 
 **Beyond linear G×E: factor-analytic models, mutual information and entropy in Nordic barley METs.** A manuscript with a fully reproducible analysis package. [Read the project summary](projects/nordic-barley/index.qmd).
 

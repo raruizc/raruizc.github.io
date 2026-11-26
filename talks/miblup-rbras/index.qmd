@@ -1,0 +1,129 @@
+---
+title: "MIBLUP: weighting the genomic relationship matrix by mutual information"
+subtitle: "Oral presentation · 70th RBras (Brazilian Region of the International Biometric Society) · UNICAMP, 2026"
+description: "Slides and a plain-language summary of the MIBLUP study: when does mutual information make genomic prediction better, and when does it not?"
+image: ../../images/projects/miblup-qtl-enrichment.png
+categories: [Talk, Genomic selection, Information theory]
+toc: true
+toc-location: left
+toc-title: "On this page"
+---
+
+**Ricardo Antonio Ruiz Cardozo**, Marcelo Andrade da Silva and Cristian Marcelo Villegas Lobos\
+Graduate Program in Statistics and Agricultural Experimentation (PPGEEA), ESALQ/USP
+
+## The slides
+
+::: {.deck-wrap}
+<div class="deck-frame" id="deck">
+  <iframe src="slides.html" title="MIBLUP presentation slides, 70th RBras" allow="fullscreen" allowfullscreen loading="lazy"></iframe>
+</div>
+
+<div class="deck-controls">
+  <button class="btn-pill" type="button" onclick="deckStep(-1)" aria-label="Previous slide"><i class="bi bi-chevron-left"></i> Previous</button>
+  <button class="btn-pill" type="button" onclick="deckStep(1)" aria-label="Next slide">Next <i class="bi bi-chevron-right"></i></button>
+  <button class="btn-pill solid" type="button" onclick="deckFullscreen()"><i class="bi bi-arrows-fullscreen"></i> Full screen</button>
+  <a class="btn-pill" href="slides.html" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> Open in a new tab</a>
+  <span class="deck-hint"><i class="bi bi-keyboard"></i> Click the slides, then use ← → or the space bar · swipe on a phone · press Esc to leave full screen</span>
+</div>
+:::
+
+<script>
+// Previous / Next: send the same arrow keys the deck already understands
+function deckStep(dir) {
+  var f = document.querySelector('#deck iframe');
+  try {
+    var key = dir > 0 ? 'ArrowRight' : 'ArrowLeft';
+    var ev = new f.contentWindow.KeyboardEvent('keydown', {key: key, bubbles: true, cancelable: true});
+    f.contentWindow.document.dispatchEvent(ev);
+    f.focus();
+  } catch (e) { f.focus(); }
+}
+function deckFullscreen() {
+  var el = document.getElementById('deck');
+  var req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+  if (req) { req.call(el); }
+  else { window.open('slides.html', '_blank'); }   // e.g. iPhone Safari: open the deck on its own page
+  var f = el.querySelector('iframe'); if (f) { setTimeout(function () { f.focus(); }, 300); }
+}
+</script>
+
+## The study in brief
+
+::: {.stats}
+::: {.stat}
+[0.360 → 0.612]{.stat-num}
+[accuracy against the true genetic value in simulation]{.stat-label}
+:::
+::: {.stat}
+[9.1×]{.stat-num data-count="9.1" data-suffix="×"}
+[more causal QTLs among the top 5% MI markers than by chance]{.stat-label}
+:::
+::: {.stat}
+[+0.011]{.stat-num}
+[gain in bean maturity (14 of 15 partitions, p = 0.04)]{.stat-label}
+:::
+::: {.stat}
+[0.201 → 0.255]{.stat-num}
+[genomic prediction of wheat stability (p = 0.04)]{.stat-label}
+:::
+:::
+
+### The question
+
+Genomic selection with **GBLUP** gives every SNP the same weight, which is the infinitesimal model. When a trait is controlled by a few loci of large effect, that signal is diluted among thousands of markers with no effect. Flexible alternatives (Bayesian mixtures, Random Forest, neural networks) capture these architectures but cost much more to run and to adopt.
+
+**MIBLUP** (proposed by Pang et al., 2025, in animals) weights each SNP by its **mutual information (MI)** with the phenotype and rebuilds the genomic relationship matrix with those weights. This study evaluated it in **plants**, with agronomic trial data and with proper inference for comparing methods in cross-validation. It asked three questions:
+
+1. In which genetic architectures does MI weighting improve accuracy?
+2. Do the gains appear in real bean and wheat data?
+3. Does MI help predict, from the genome, how **stable** a cultivar is across environments?
+
+### What the study shows about the method
+
+- **MIBLUP is still a mixed model.** It is equivalent to a SNP-BLUP in which each marker has prior variance $w_j\sigma^2_u$. With equal weights it is exactly GBLUP, and because the weights sum to the number of markers, MI **redistributes** genetic variance rather than inflating it. The full derivation is on the [MIBLUP project page](../../projects/miblup/index.qmd).
+- **A fairer comparison.** The original MIBLUP software standardizes markers before weighting, which adds a second weight, $1/(2p_jq_j)$, that favours rare alleles, while its GBLUP baseline does not. This study separated the two effects: in bean yield, the effect of the matrix format (+0.008) was as large as the effect of MI (+0.006), and neither was significant.
+- **Honest statistics.** Cross-validation partitions share most of their training lines, so the usual paired t-test is too optimistic. The study used the **Nadeau–Bengio correction**. Without it, a bean yield gain would have been declared significant (p = 0.022); with it, it is not (p = 0.26).
+- All real-data models were fitted with **mmlab**, my own R package for mixed models.
+
+### Data
+
+| Data set | Size | Traits |
+|---|---|---|
+| Monte Carlo simulation | 12 scenarios × 100 replicates; 600–1000 individuals, 1500–2000 SNPs | Additive, sparse and epistatic architectures |
+| MAGIC common bean under drought (CIAT) | 596 lines, 12,365 SNPs | Yield, days to maturity, seed iron |
+| BRIWECS winter wheat, Germany | 213 cultivars, 50,999 SNPs, 45 trial conditions | Yield, heading, height, yellow rust, multi-trait merit and stability |
+
+### Results
+
+**Simulation.** MIBLUP beat GBLUP in all 12 scenarios, in 99–100% of replicates. Accuracy against the true genetic value rose from **0.360 to 0.612**. Random Forest was the most accurate (0.740) but took 26.2 s per fit, against 5.2 s for MIBLUP and 2.2 s for GBLUP. The more concentrated the architecture, the better MI separated signal from noise.
+
+**Common bean.** The gain depended on the trait's architecture:
+
+| Trait | GBLUP | MIBLUP | Partitions won | Corrected p |
+|---|---|---|---|---|
+| Yield | 0.198 | 0.196 | 7 of 15 | 0.76 |
+| **Days to maturity** | 0.623 | **0.634** | **14 of 15** | **0.041** |
+| Seed iron | 0.405 | 0.408 | 11 of 15 | 0.47 |
+
+For yield, the MI weights stayed close to 1 and the weighted matrix was almost identical to GBLUP's (correlation 0.99), so the two methods tie. For maturity, a trait with large-effect QTLs, MIBLUP won. The top 1% MI markers fell inside previously mapped QTL regions **22 to 39 times** more often than chance.
+
+**Wheat.** In this elite panel the four agronomic traits tied. With only 213 cultivars, about **half of the estimated MI was estimation bias**, which dilutes the weights. The most useful application was **stability**: a multi-trait index weighted by MI and the Shannon entropy of each cultivar's ranking across 45 conditions. Raw entropy mostly repeats merit (72% explained), but once merit is removed, MIBLUP predicted the remaining stability better than GBLUP (**0.201 → 0.255**, 13 of 15 partitions, p = 0.041). The most informative markers were on chromosome 2A (758–781 Mb) and 2D.
+
+### Take-home messages
+
+1. MIBLUP is a mixed model with a per-SNP prior variance proportional to mutual information; with equal weights it recovers GBLUP.
+2. **The gain depends on how concentrated the genetic signal is:** large in simulation, +0.011 in bean maturity, and a tie for yield in bean and for four wheat traits.
+3. In wheat, Shannon entropy largely repeats merit; **merit-adjusted stability** is where MIBLUP beat GBLUP.
+4. Comparisons between MIBLUP and GBLUP should use the **same matrix format** and the **Nadeau–Bengio correction** in cross-validation.
+
+### Limitations and next steps
+
+The plug-in MI estimator is biased upwards with small samples, equal-width classes are sensitive to extreme values, the uncertainty in the weights is not propagated to the BLUPs, and single-marker MI cannot capture pure epistasis. Next steps include correcting the MI bias, using the weighted matrix in multi-environment models, comparing with GWAS-based weights, and simulating from real genotypes.
+
+::: {.callout-note}
+## Status
+The full paper is a **preprint in preparation**. Data sources: Díaz et al. (2020), *BMC Genomics* 21:799 ([doi:10.7910/DVN/JR4X4C](https://doi.org/10.7910/DVN/JR4X4C)); Wang et al. (2025), *Scientific Data* 12:64 ([doi:10.1038/s41597-024-04332-7](https://doi.org/10.1038/s41597-024-04332-7)).
+:::
+
+[[]{.bi .bi-diagram-3} MIBLUP deep dive](../../projects/miblup/index.qmd){.btn-pill .solid} [[]{.bi .bi-pencil-square} Mutual information explained for breeders](../../notes/posts/mutual-information-for-breeders/index.qmd){.btn-pill} [[]{.bi .bi-github} Code on GitHub](https://github.com/raruizc/MIBLUP){.btn-pill}

@@ -196,3 +196,15 @@ a.aff {
   &:hover { transform: translateY(-3px); border-color: $primary; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.10); }
 }
 .aff-text { flex: 1 1 220px; font-size: 0.9rem; opacity: 0.85; line-height: 1.4; }
+
+// ================= Embedded slide deck =================
+.deck-frame {
+  position: relative; width: 100%; aspect-ratio: 16 / 9;
+  border-radius: 12px; overflow: hidden; background: #0f3b46;
+  border: 1px solid rgba($primary, 0.25); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+  iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  &:fullscreen { border-radius: 0; border: 0; aspect-ratio: auto; width: 100vw; height: 100vh; }
+}
+.deck-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin: 0.9rem 0 0.4rem; }
+.deck-controls button.btn-pill { cursor: pointer; font-family: inherit; }
+.deck-hint { font-size: 0.85rem; opacity: 0.75; }

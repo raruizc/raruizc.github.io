@@ -9,7 +9,7 @@ toc-location: left
 toc-title: "On this page"
 ---
 
-[[]{.bi .bi-github} Code on GitHub](https://github.com/raruizc/MIBLUP){.btn-pill .solid} [[]{.bi .bi-file-earmark-code} Simulacao_MI.R](https://github.com/raruizc/MIBLUP/blob/main/Simulacao_MI.R){.btn-pill}
+[[]{.bi .bi-github} Code on GitHub](https://github.com/raruizc/MIBLUP){.btn-pill .solid} [[]{.bi .bi-file-earmark-code} Simulacao_MI.R](https://github.com/raruizc/MIBLUP/blob/main/Simulacao_MI.R){.btn-pill} [[]{.bi .bi-easel} RBras 2026 talk (slides)](../../talks/miblup-rbras/index.qmd){.btn-pill}
 
 ::: {.key-result}
 🏆 **1st place, best ESALQ/USP project, GDM Universities Challenge.** Joint work with Cristian Marcelo Villegas Lobos and Marcelo Andrade da Silva (ESALQ/USP), also presented orally at the 70th RBras meeting.
@@ -220,16 +220,16 @@ Each row is a scenario, sorted by gain. Tick the box to compare with Random Fore
 ```{ojs}
 //| echo: false
 sims = [
-  {s:"C9",  arch:"add+epi · h² 0.6 · 10 QTL", GBLUP:0.416, MIBLUP:0.770, RF:0.854},
-  {s:"C11", arch:"add+epi · h² 0.6 · 10 QTL", GBLUP:0.476, MIBLUP:0.819, RF:0.868},
+  {s:"C9",  arch:"additive · h² 0.6 · 10 QTL", GBLUP:0.416, MIBLUP:0.770, RF:0.854},
+  {s:"C11", arch:"additive · h² 0.6 · 10 QTL", GBLUP:0.476, MIBLUP:0.819, RF:0.868},
   {s:"C6",  arch:"sparse · h² 0.6 · 10 QTL",  GBLUP:0.374, MIBLUP:0.707, RF:0.837},
-  {s:"C10", arch:"add+epi · h² 0.3 · 10 QTL", GBLUP:0.347, MIBLUP:0.635, RF:0.792},
-  {s:"C4",  arch:"add+epi* · h² 0.6 · 10 QTL", GBLUP:0.301, MIBLUP:0.585, RF:0.787},
-  {s:"C1",  arch:"add+epi* · h² 0.6 · 10 QTL", GBLUP:0.372, MIBLUP:0.648, RF:0.791},
-  {s:"C8",  arch:"add+epi · h² 0.3 · 10 QTL", GBLUP:0.296, MIBLUP:0.546, RF:0.764},
+  {s:"C10", arch:"additive · h² 0.3 · 10 QTL", GBLUP:0.347, MIBLUP:0.635, RF:0.792},
+  {s:"C4",  arch:"add + epistasis · h² 0.6 · 10 QTL", GBLUP:0.301, MIBLUP:0.585, RF:0.787},
+  {s:"C1",  arch:"add + epistasis · h² 0.6 · 10 QTL", GBLUP:0.372, MIBLUP:0.648, RF:0.791},
+  {s:"C8",  arch:"additive · h² 0.3 · 10 QTL", GBLUP:0.296, MIBLUP:0.546, RF:0.764},
   {s:"C12", arch:"sparse · h² 0.6 · 30 QTL",  GBLUP:0.481, MIBLUP:0.721, RF:0.727},
-  {s:"C3",  arch:"add+epi · h² 0.3 · 10 QTL", GBLUP:0.260, MIBLUP:0.477, RF:0.730},
-  {s:"C5",  arch:"add+epi · h² 0.6 · 30 QTL", GBLUP:0.388, MIBLUP:0.582, RF:0.661},
+  {s:"C3",  arch:"additive · h² 0.3 · 10 QTL", GBLUP:0.260, MIBLUP:0.477, RF:0.730},
+  {s:"C5",  arch:"additive · h² 0.6 · 30 QTL", GBLUP:0.388, MIBLUP:0.582, RF:0.661},
   {s:"C7",  arch:"sparse · h² 0.3 · 30 QTL",  GBLUP:0.355, MIBLUP:0.491, RF:0.576},
   {s:"C2",  arch:"additive · h² 0.3 · 30 QTL", GBLUP:0.260, MIBLUP:0.362, RF:0.498}
 ]
@@ -237,7 +237,7 @@ viewof showRF = Inputs.toggle({label: "Show Random Forest", value: false})
 long = sims.flatMap(d => ["GBLUP", "MIBLUP", ...(showRF ? ["RF"] : [])]
   .map(m => ({scenario: `${d.s} · ${d.arch}`, model: m, value: d[m]})))
 Plot.plot({
-  marginLeft: 200, height: 460, width: Math.max(width, 560),
+  marginLeft: 260, height: 460, width: Math.max(width, 560),
   style: {fontSize: "13px"},
   x: {domain: [0.2, 0.9], label: "cor(ŷ, g) on the test set, mean of 100 replicates", grid: true},
   y: {domain: sims.map(d => `${d.s} · ${d.arch}`), label: null},
@@ -250,7 +250,7 @@ Plot.plot({
 })
 ```
 
-[\* multiplicative epistasis. Values are scenario means read from the presentation results, rounded to 3 decimals.]{.small}
+[C1 and C4 add multiplicative epistasis (strength 1.2); the other additive scenarios have none. Values are scenario means from the study, rounded to 3 decimals.]{.small}
 
 ### Accuracy vs computing cost
 

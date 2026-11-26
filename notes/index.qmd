@@ -13,4 +13,4 @@ page-layout: full
 title-block-banner: false
 ---
 
-[[]{.bi .bi-rss} Subscribe (RSS)](index.xml){.btn-pill}
+[[]{.bi .bi-linkedin} Follow me on LinkedIn](https://www.linkedin.com/in/ricardo-ruiz-cardozo/){.btn-pill .solid}
