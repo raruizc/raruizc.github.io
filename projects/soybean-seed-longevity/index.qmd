@@ -1,0 +1,150 @@
+---
+title: "Prioritizing candidate genes for soybean seed longevity"
+description: "Which of 39 GWAS candidate genes does public expression data support? An integrative RNA-seq, expression-atlas and coexpression-network pipeline points to one locus on chromosome 4."
+image: ../../images/projects/soy-final-classes.png
+categories: [Genomics, Transcriptomics, Coexpression networks, Reproducible research, R]
+order: 2.5
+toc: true
+toc-location: left
+toc-title: "On this page"
+---
+
+[[]{.bi .bi-github} Code on GitHub](https://github.com/raruizc/soybean-seed-longevity){.btn-pill .solid} [[]{.bi .bi-file-earmark-pdf} Visual abstract (PDF)](visual_abstract.pdf){.btn-pill}
+
+::: {.stats}
+::: {.stat}
+[39 genes]{.stat-num}
+[in 21 loci proposed by two GWAS]{.stat-label}
+:::
+::: {.stat}
+[231]{.stat-num data-count="231"}
+[curated Williams 82 seed samples in the network]{.stat-label}
+:::
+::: {.stat}
+[P = 0.94]{.stat-num}
+[no convergence between evidence domains beyond chance]{.stat-label}
+:::
+::: {.stat}
+[1 locus]{.stat-num}
+[QTN rs46324094 on chromosome 4, supported by both domains]{.stat-label}
+:::
+:::
+
+## The question
+
+Seed longevity decides how long soybean seed keeps its vigour in storage. In an industrial warehouse without cooling, one cultivar lost up to **33 percentage points of seedling emergence after 225 days** (Sandi et al., 2026).
+
+Two genome-wide association studies (GWAS) proposed **39 candidate genes in 21 loci** (Wu et al., 2024; Thenveettil et al., 2025). But a GWAS locus points to a region, not a gene, and the two candidate lists were built with different methods and genome assemblies. So: **which candidates does independent, public expression data support, and does that support agree between sources?**
+
+## Visual abstract
+
+![Visual abstract: the question, what was done and what came out. Click to enlarge.](../../images/projects/soy-visual-abstract.png){.lightbox .visual-abstract fig-alt="Visual abstract of the soybean seed longevity study"}
+
+[[]{.bi .bi-file-earmark-pdf} Download the visual abstract (PDF)](visual_abstract.pdf){.btn-pill}
+
+## Evidence layers
+
+| Layer | Data | Question |
+|---|---|---|
+| **Temporal** | GSE98199: seed maturation R7 to R9 and drying (Pereira Lima et al., 2017) | Does the gene respond to late maturation, when longevity is acquired? |
+| **Atlas** | Soybean Expression Atlas v2 (Almeida-Silva et al., 2023) | Is the gene expressed in seed tissues, consistently across studies? |
+| **Network** | Coexpression network of 231 curated Williams 82 seed samples (BioNERO / WGCNA) | Which program (module) does the gene belong to, and does it follow maturation? |
+| **Function** | GO enrichment of modules and candidate neighbourhoods | What do those programs do? |
+| **External** | Pereira Lima et al. (2017) longevity lists; *Medicago truncatula* longevity network (Righetti et al., 2015) | Is the program conserved in another study and another legume? |
+
+The evidence was combined in **two domains** (temporal, and atlas + network, called "SEA"), with rules fixed in advance. Convergence was tested by permutation, and every candidate was checked against its SNP in the **Wm82.a4** genome assembly.
+
+## Pipeline architecture
+
+```{mermaid}
+flowchart LR
+  A[39 GWAS candidates<br/>21 loci] --> B[01 Positions<br/>in Wm82.a4]
+  B --> C[02 Maturation<br/>RNA-seq · DESeq2]
+  B --> D[03 Expression atlas<br/>tissues · specificity]
+  B --> E[04 Coexpression network<br/>231 samples · 21 modules]
+  E --> F[05 GO enrichment]
+  C --> G[06 Evidence integration<br/>ranks · permutation test · classes]
+  D --> G
+  E --> G
+  F --> G
+  G --> H[07 External validation<br/>Pereira Lima · Medicago]
+```
+
+The whole analysis runs from one script (`run_all.R`). Each stage reads only from raw data and earlier stages, writes its own results and figures, and saves its `sessionInfo()`. Seeds, thresholds and paths are fixed in `R/config.R`.
+
+## Methods in brief
+
+**Maturation contrasts (DESeq2).** Read counts $K_{ij}$ of gene $i$ in library $j$ follow a negative binomial model, with the log of the mean linked to the stage design:
+
+$$
+K_{ij} \sim \mathrm{NB}(\mu_{ij}, \alpha_i), \qquad \log_2 \mu_{ij} = \log_2 s_j + \mathbf x_j^\top \boldsymbol\beta_i ,
+$$
+
+where $s_j$ is the library size factor and $\boldsymbol\beta_i$ gives the log2 fold changes between stages (for example dried vs fresh seeds at R7.2, and stage 9 vs R7.2).
+
+**Tissue specificity.** From the expression atlas, the $\tau$ index measures whether a gene is specific to one tissue ($\tau \to 1$) or broadly expressed ($\tau \to 0$):
+
+$$
+\tau = \frac{\sum_{t=1}^{T}\left(1 - \hat x_t\right)}{T - 1}, \qquad \hat x_t = \frac{x_t}{\max_t x_t}.
+$$
+
+**Coexpression network (WGCNA).** Genes are linked by a soft-thresholded correlation, grouped into modules, and each gene's membership in its module is its correlation with the module eigengene (the first principal component of the module):
+
+$$
+a_{ij} = \left|\operatorname{cor}(x_i, x_j)\right|^{\beta}, \qquad k_{ME,i} = \operatorname{cor}\left(x_i, \mathrm{ME}_q\right).
+$$
+
+**Convergence test.** Do candidates that rank high in the temporal domain also rank high in the SEA domain more often than by chance? The observed overlap in the top ranks was compared with the same statistic after permuting gene labels many times:
+
+$$
+P = \frac{1 + \#\{\,b : S^{(b)} \ge S_{\text{obs}}\,\}}{1 + B}.
+$$
+
+## Results
+
+::: {.key-result}
+**No convergence between domains beyond chance (P = 0.94),** and the result held after removing genes displaced by the assembly mix-up (P = 0.79 and 0.35). Support for most candidates comes from **one** source, not both.
+:::
+
+- **One convergent locus.** Only the Wu et al. (2024) QTN **rs46324094 on chromosome 4** was supported by both domains, and it stayed stable in every sensitivity scenario. It holds two genes:
+  - ***Glyma.04G192100***, a CCCH zinc finger. Its program (black module) is expressed mostly in the **seed coat** and switches off late in maturation, but its wiring is the same in the embryo.
+  - ***Glyma.04G192900***, an **ELP3 homolog** (Elongator complex, tRNA modification). Its program (turquoise module, RNA processing and translation) is enriched in the longevity module of *Medicago*, so it is conserved in another legume.
+- **An assembly mix-up.** The Thenveettil et al. (2025) SNPs are on assembly Wm82.a4, but the genes in their windows came from older assemblies. Once placed in Wm82.a4, **8 of 18 SNPs had their listed gene 0.24 to 1.95 Mb away**. On chromosome 13 the true window falls in a lipoxygenase cluster.
+- **Practical outcome:** two concrete targets for haplotype analysis and gene editing to improve seed storability.
+
+::: {.panel-tabset}
+## Evidence classes
+
+![Each candidate's temporal rank vs atlas + network (SEA) rank, coloured by its final evidence class. The two chromosome 4 genes are the only convergent ones.](../../images/projects/soy-final-classes.png){.lightbox}
+
+## Permutation test
+
+![Permutation null distributions of the number of genes shared in the top 10 of the compared rankings; the dashed line is the observed value.](../../images/projects/soy-permutation.png){.lightbox}
+
+## Modules by tissue
+
+![Correlation of each coexpression module eigengene with seed body parts (cotyledon, embryo, endosperm, seed, seed coat, suspensor).](../../images/projects/soy-module-tissues.png){.lightbox}
+
+## Maturation trajectories
+
+![Mean expression of the candidate modules across seed maturation stages (GSE98199); circles are fresh seeds and triangles dried seeds at R7.2.](../../images/projects/soy-trajectories.png){.lightbox}
+
+## Medicago comparison
+
+![Enrichment of each soybean module in the Medicago truncatula longevity and desiccation-tolerance modules (log2 odds ratio).](../../images/projects/soy-medicago.png){.lightbox}
+:::
+
+## Why it matters
+
+GWAS give regions; breeders and molecular biologists need genes. This project shows how to **prioritize candidates with independent public data**, how to **test agreement honestly** with a permutation null instead of counting overlaps, and how a simple **assembly check** can move a candidate gene by up to 2 Mb. The same workflow can be reused for any trait with GWAS candidates and public RNA-seq.
+
+## Reproducibility
+
+Fully reproducible R pipeline (R 4.5.3, DESeq2, BioNERO, WGCNA, GO.db, RobustRankAggreg), MIT license, `CITATION.cff`, fixed random seeds (20261101, 20261102), and documented data sources. Raw public data are downloaded by the user as described in the repository and are not redistributed. The manuscript is **in preparation**.
+
+::: {.affiliations}
+[![](../../images/capes-logo.png){fig-alt="CAPES – Coordenação de Aperfeiçoamento de Pessoal de Nível Superior"}](https://www.gov.br/capes/){.aff title="CAPES"}
+[This study was financed in part by the **Coordenação de Aperfeiçoamento de Pessoal de Nível Superior – Brasil (CAPES)** – Finance Code 001.]{.aff-text}
+:::
+
+**Skills shown:** RNA-seq differential expression, expression atlases, weighted gene coexpression networks, GO enrichment, rank aggregation and permutation testing, genome assembly coordinates, reproducible research in R.

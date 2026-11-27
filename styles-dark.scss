@@ -174,11 +174,10 @@ a.dd {
   }
 }
 
-// Five deep-dive cards: 3 on the first row, 2 wider ones on the second
+// Deep-dive cards: three per row on wide screens
 @media (min-width: 992px) {
   .deep-dives > p { grid-template-columns: repeat(6, 1fr); }
   .deep-dives > p > a.dd { grid-column: span 2; }
-  .deep-dives > p > a.dd:nth-child(n+4) { grid-column: span 3; }
 }
 
 // ================= Affiliation logos =================
@@ -208,3 +207,6 @@ a.aff {
 .deck-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin: 0.9rem 0 0.4rem; }
 .deck-controls button.btn-pill { cursor: pointer; font-family: inherit; }
 .deck-hint { font-size: 0.85rem; opacity: 0.75; }
+
+// ================= Visual abstract image =================
+.visual-abstract { border: 1px solid rgba($primary, 0.25); border-radius: 12px; background: #fff; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.10); }

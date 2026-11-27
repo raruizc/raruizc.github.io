@@ -62,6 +62,7 @@ Theory, equations and the real code behind my projects:
 ::: {.deep-dives}
 [[]{.bi .bi-diagram-3} **MIBLUP** [Mutual information inside the mixed model]{.dd-sub} [Explore →]{.dd-go}](projects/miblup/index.qmd){.dd}
 [[]{.bi .bi-globe-europe-africa} **Nordic barley G×E** [Factor-analytic models, information and entropy]{.dd-sub} [Explore →]{.dd-go}](projects/nordic-barley/index.qmd){.dd}
+[[]{.bi .bi-flower1} **Soybean seed longevity** [GWAS candidates tested with RNA-seq and coexpression networks]{.dd-sub} [Explore →]{.dd-go}](projects/soybean-seed-longevity/index.qmd){.dd}
 [[]{.bi .bi-graph-up-arrow} **Tahiti lemon prices** [SARIMA forecasting with interactive plots]{.dd-sub} [Explore →]{.dd-go}](projects/tahiti-lemon/index.qmd){.dd}
 [[]{.bi .bi-camera} **Tomato disease CNN** [Deep learning on leaf photos, layer by layer]{.dd-sub} [Explore →]{.dd-go}](projects/tomato-disease/index.qmd){.dd}
 [[]{.bi .bi-map} **AgriRaster** [Vegetation indices, kriging and clustering]{.dd-sub} [Explore →]{.dd-go}](projects/agriraster/index.qmd){.dd}

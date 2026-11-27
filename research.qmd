@@ -35,6 +35,8 @@ Oral presentation, 70th RBras (Brazilian Region of the International Biometric S
 
 **MIBLUP: weighting the genomic matrix by mutual information in linear mixed models, applied to plant breeding.** Preprint in preparation. [Read the summary](talks/miblup-rbras/index.qmd#the-study-in-brief).
 
+**Genetic and transcriptomic evidence prioritizing candidate genes associated with soybean seed longevity.** Manuscript in preparation, with a fully reproducible R pipeline. [Read the project summary and visual abstract](projects/soybean-seed-longevity/index.qmd).
+
 **Beyond linear G×E: factor-analytic models, mutual information and entropy in Nordic barley METs.** A manuscript with a fully reproducible analysis package. [Read the project summary](projects/nordic-barley/index.qmd).
 
 ## Awards
