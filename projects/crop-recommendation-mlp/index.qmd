@@ -1,0 +1,178 @@
+---
+title: "Crop recommendation with a neural network built from scratch"
+description: "A multilayer perceptron written in base R (backpropagation, Momentum, L2) that recommends one of 22 crops from soil and climate data, with 98.9% test accuracy, checked against nnet and caret."
+image: ../../images/projects/crop-confusion.png
+categories: [Neural networks, Machine learning, Classification, R]
+order: 3.5
+toc: true
+toc-location: left
+toc-title: "On this page"
+---
+
+[[]{.bi .bi-github} Code on GitHub](https://github.com/raruizc/neural-network-crop-recommendation){.btn-pill .solid} [[]{.bi .bi-pencil-square} Theory note (in Portuguese)](../../notes/posts/redes-neurais-do-perceptron-ao-pmc/index.qmd){.btn-pill} [[]{.bi .bi-file-earmark-pdf} Theory notes PDF (PT)](https://github.com/raruizc/neural-network-crop-recommendation/blob/main/docs/neural_networks_theory_pt.pdf){.btn-pill} [[]{.bi .bi-easel} Slides PDF (PT)](https://github.com/raruizc/neural-network-crop-recommendation/blob/main/docs/neural_networks_slides_pt.pdf){.btn-pill}
+
+::: {.stats}
+::: {.stat}
+[98.9%]{.stat-num data-count="98.9" data-suffix="%"}
+[test accuracy (435 of 440 samples)]{.stat-label}
+:::
+::: {.stat}
+[22 crops]{.stat-num}
+[from 7 soil and climate variables]{.stat-label}
+:::
+::: {.stat}
+[3,318]{.stat-num}
+[weights and biases, all trained by hand-coded backpropagation]{.stat-label}
+:::
+::: {.stat}
+[< 1 min]{.stat-num}
+[to reproduce the whole pipeline]{.stat-label}
+:::
+:::
+
+## The problem
+
+Given the soil and climate profile of a field (nitrogen, phosphorus and potassium in the soil, temperature, humidity, pH and rainfall), **which crop is the most suitable?** This is a 22-class classification problem on the public *Crop Recommendation Dataset* (2,200 samples, 100 per crop).
+
+The project has a second goal: to **open the "black box"**. Instead of calling a package, the network is written from scratch in base R, so every piece (forward pass, backpropagation, ReLU, softmax, Xavier initialization, Momentum, L2) is visible and can be changed. It was developed for the course ELT 574, Machine Learning, at the Federal University of Viçosa (UFV), in November 2026.
+
+## Pipeline architecture
+
+```{mermaid}
+flowchart LR
+  A[Kaggle API<br/>2,200 samples · 22 crops] --> B[Exploration<br/>correlation · PCA · VIF]
+  B --> C[Stratified split<br/>80/20 · seed 42]
+  C --> D[z-score with<br/>training mean and sd]
+  D --> E[MLP from scratch<br/>7 → 64 → 32 → 22]
+  D --> F[nnet<br/>15 sigmoid · BFGS]
+  D --> G[caret<br/>nnet + 5-fold CV]
+  E --> H[Test set · n = 440<br/>accuracy · kappa · confusion matrix]
+  F --> H
+  G --> H
+```
+
+The data are downloaded on the first run through Kaggle's public API (no account needed) and cached locally. The test set never touches the standardization: means and standard deviations come from the training set only, to avoid leakage.
+
+## Exploring the variables first
+
+Before any model: the only strong correlation is between P and K (r = 0.74), and every variance inflation factor is below 5 (highest: K = 2.80), so all seven covariates enter the model. The PCA eigenvalues are close to each other: five components are needed for 87.6% of the variance, and PC1 + PC2 keep only 46%. In the biplot the crops overlap heavily, which **justifies a nonlinear classifier**.
+
+::: {.panel-tabset}
+## Correlation
+
+![Correlation between the seven soil and climate variables](../../images/projects/crop-correlation.png){.lightbox}
+
+## VIF
+
+![Variance inflation factors, all below 5](../../images/projects/crop-vif.png){.lightbox}
+
+## PCA biplot
+
+![PCA biplot of the 22 crops: heavy overlap in the first two components](../../images/projects/crop-biplot.png){.lightbox}
+:::
+
+## The network
+
+```
+input (7) → hidden 1 (64, ReLU) → hidden 2 (32, ReLU) → output (22, softmax)
+```
+
+| Component | Choice |
+|---|---|
+| Loss | Cross-entropy + L2 penalty ($\lambda = 10^{-4}$) |
+| Optimization | Full-batch gradient descent with Momentum ($\eta = 0.15$, $\alpha = 0.9$) |
+| Initialization | Xavier, $N\!\left(0,\ 2/(n_{in} + n_{out})\right)$ |
+| Epochs | 500 |
+
+**Forward pass**, for a batch $\mathbf X$ of standardized inputs:
+
+$$
+\mathbf H_1 = \operatorname{ReLU}(\mathbf X\mathbf W_1 + \mathbf b_1),\quad
+\mathbf H_2 = \operatorname{ReLU}(\mathbf H_1\mathbf W_2 + \mathbf b_2),\quad
+\hat{\mathbf Y} = \operatorname{softmax}(\mathbf H_2\mathbf W_3 + \mathbf b_3).
+$$
+
+**Loss**, cross-entropy with weight decay:
+
+$$
+E = -\frac{1}{n}\sum_{k=1}^{n}\sum_{c=1}^{22} d_{kc}\log\hat y_{kc} \;+\; \frac{\lambda}{2}\left(\lVert\mathbf W_1\rVert_F^2 + \lVert\mathbf W_2\rVert_F^2 + \lVert\mathbf W_3\rVert_F^2\right).
+$$
+
+**The key simplification:** with softmax and cross-entropy, the gradient with respect to the output logits is just the difference between predicted and observed, $\partial E/\partial \mathbf O = (\hat{\mathbf Y} - \mathbf D)/n$. Backpropagation then carries this error back through each layer, filtered by the ReLU derivative:
+
+$$
+\boldsymbol\delta_2 = \left(\boldsymbol\delta_3\mathbf W_3^\top\right) \odot \mathbf 1[\mathbf Z_2 > 0], \qquad
+\frac{\partial E}{\partial \mathbf W_2} = \mathbf H_1^\top\boldsymbol\delta_2 + \lambda\mathbf W_2 .
+$$
+
+**Momentum update** for every parameter $\theta$: $\;\mathbf v \leftarrow \alpha\mathbf v - \eta\,\nabla_\theta E,\quad \theta \leftarrow \theta + \mathbf v$.
+
+The full derivations (from the Perceptron and Adaline to backpropagation, Xavier initialization and regularization) are in the [theory note](../../notes/posts/redes-neurais-do-perceptron-ao-pmc/index.qmd), in Portuguese.
+
+## From the equations to R
+
+Condensed from `R/mlp_functions.R`. Hover over the numbers to link each line to the equations above.
+
+```r
+relu    <- function(Z) pmax(Z, 0)
+d_relu  <- function(Z) (Z > 0) * 1
+softmax <- function(O) {
+  exp_O <- exp(O - apply(O, 1, max))                     # <1>
+  exp_O / rowSums(exp_O)
+}
+
+train_mlp <- function(X, D, h1 = 64, h2 = 32, lr = 0.15, mom = 0.9,
+                      lambda = 1e-4, epochs = 500, seed = 42) {
+  W1 <- matrix(rnorm(d * h1, 0, sqrt(2 / (d + h1))), d, h1)  # <2>
+  # ... W2, W3, biases and Momentum velocities (zeros)
+  for (ep in seq_len(epochs)) {
+    H1    <- relu(sweep(X %*% W1, 2, b1, "+"))            # <3>
+    Z2    <- sweep(H1 %*% W2, 2, b2, "+"); H2 <- relu(Z2)
+    Y_hat <- softmax(sweep(H2 %*% W3, 2, b3, "+"))
+    dO  <- (Y_hat - D) / n                                # <4>
+    dW3 <- crossprod(H2, dO) + lambda * W3                # <5>
+    dZ2 <- tcrossprod(dO, W3) * d_relu(Z2)                # <6>
+    dW2 <- crossprod(H1, dZ2) + lambda * W2
+    # ... same for the first layer
+    vW3 <- mom * vW3 - lr * dW3                           # <7>
+    W3  <- W3 + vW3
+  }
+}
+```
+1. Subtracting the row maximum avoids overflow in `exp()` without changing the probabilities.
+2. Xavier initialization: variance $2/(n_{in} + n_{out})$ keeps signals and gradients stable across layers.
+3. Forward pass: affine transformation, then ReLU.
+4. Softmax + cross-entropy gives the simple output gradient $(\hat{\mathbf Y} - \mathbf D)/n$.
+5. Weight gradient plus the L2 term $\lambda\mathbf W$ (weight decay).
+6. Error propagated back to the previous layer and filtered by the ReLU derivative.
+7. Momentum: keep a fraction $\alpha$ of the previous step, then move.
+
+## Results
+
+| Model | Accuracy | Kappa |
+|---|---|---|
+| **MLP from scratch (64-32, ReLU)** | **0.9886** | **0.9881** |
+| `nnet` (15 sigmoid neurons + BFGS) | 0.9841 | 0.9833 |
+| `caret` (nnet tuned by 5-fold CV) | 0.9773 | 0.9762 |
+
+The network written from scratch gets **435 of 440** test samples right. The 5 errors are between crops with similar soil and climate niches: 2 maize samples predicted as cotton, rice and papaya predicted as jute, and pigeon pea predicted as kidney beans. The three models differ by only a few samples, so all of them solve the problem well. The value of the manual implementation is in **seeing what happens inside the network** and being able to change any piece directly in the code.
+
+::: {.panel-tabset}
+## Confusion matrix
+
+![Test confusion matrix of the MLP built from scratch](../../images/projects/crop-confusion.png){.lightbox}
+
+## Loss convergence
+
+![Regularized cross-entropy over 500 epochs: fast drop in the first ~50 epochs, then stable](../../images/projects/crop-loss.png){.lightbox}
+
+## Model comparison
+
+![Accuracy and kappa of the three models on the test set](../../images/projects/crop-comparison.png){.lightbox}
+:::
+
+## Reproducibility
+
+One command (`Rscript run_all.R`) downloads the data, runs the four scripts and regenerates every figure and table in under a minute. Package versions are recorded in `outputs/session_info.txt`; results were reproduced with R 4.3.3, caret 6.0-94 and nnet 7.3-19. MIT license.
+
+**Skills shown:** neural networks from first principles, backpropagation and optimization, regularization, exploratory multivariate analysis (PCA, VIF), model validation without leakage, comparison with reference packages, reproducible R.

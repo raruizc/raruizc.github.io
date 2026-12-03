@@ -1,0 +1,168 @@
+---
+title: "Redes neurais artificiais: do Perceptron ao Perceptron Multicamadas"
+description: "Nota em português (PT). Do neurônio artificial e sua analogia com os Modelos Lineares Generalizados até a retropropagação do erro, com uma aplicação à recomendação de culturas agrícolas."
+date: 2026-12-03
+image: ../../../images/projects/crop-panel-pt.png
+categories: [Português, Redes neurais, Aprendizado de máquina, Estatística]
+lang: pt
+toc: true
+toc-location: left
+toc-title: "Nesta nota"
+---
+
+::: {.callout-important appearance="simple"}
+## Esta nota está em português (PT)
+*This note is written in Portuguese.* It summarizes my course notes on artificial neural networks for ELT 574 (Machine Learning, UFV). For an English description of the application, see the [crop recommendation project page](../../../projects/crop-recommendation-mlp/index.qmd).
+:::
+
+[[]{.bi .bi-file-earmark-pdf} Apostila completa (PDF)](https://github.com/raruizc/neural-network-crop-recommendation/blob/main/docs/neural_networks_theory_pt.pdf){.btn-pill .solid} [[]{.bi .bi-easel} Slides (PDF)](https://github.com/raruizc/neural-network-crop-recommendation/blob/main/docs/neural_networks_slides_pt.pdf){.btn-pill} [[]{.bi .bi-github} Código em R](https://github.com/raruizc/neural-network-crop-recommendation){.btn-pill}
+
+As Redes Neurais Artificiais (RNAs) costumam ser apresentadas como "caixas-pretas". Para quem vem da Estatística, porém, elas são uma extensão natural de modelos que já conhecemos: **regressão linear, regressão logística e Modelos Lineares Generalizados (MLGs)**. Esta nota percorre esse caminho, do neurônio único até o Perceptron Multicamadas (PMC) ajustado por retropropagação do erro.
+
+## 1. O neurônio artificial é um MLG
+
+Um neurônio recebe as variáveis explanatórias $\mathbf x = (x_1,\dots,x_d)^\top$, multiplica cada uma por um peso sináptico $w_i$, soma um limiar $b$ e aplica uma função de ativação $g(\cdot)$:
+
+$$
+u = \sum_{i=1}^{d} w_i x_i + b = \mathbf w^\top\mathbf x + b, \qquad y = g(u).
+$$
+
+A analogia com os MLGs é direta: o potencial $u$ faz o papel do **preditor linear** $\eta$, e a função de ativação faz o papel da **inversa da função de ligação**, $g = \text{ligação}^{-1}$.
+
+## 2. Modelos de camada única
+
+**Perceptron** (Rosenblatt, 1958). Usa a função sinal e corrige os pesos só quando erra:
+$\mathbf W^{(m+1)} = \mathbf W^{(m)} + \eta\,(d^{(k)} - y^{(k)})\,\mathbf X^{(k)\top}$.
+Converge apenas para classes **linearmente separáveis** e para no primeiro hiperplano que separa os dados.
+
+**Adaline e Regra Delta** (Widrow e Hoff, 1960). Usa o resíduo contínuo antes da ativação e minimiza a soma de quadrados $E(\mathbf W) = \tfrac12\sum_k (d^{(k)} - u^{(k)})^2$, que é um paraboloide convexo com um único mínimo global.
+
+**Ligação com a Estatística.** Com ativação identidade e erros normais, minimizar $E$ é o mesmo que **maximizar a verossimilhança**, e a solução é o estimador de mínimos quadrados:
+
+$$
+\hat{\mathbf w} = (\mathbf X^\top\mathbf X)^{-1}\mathbf X^\top\mathbf d .
+$$
+
+**Regressão softmax.** Para $q$ classes, a saída usa a função softmax, que é exatamente o **modelo logístico multinomial**, e a perda é a entropia cruzada (o negativo da log-verossimilhança multinomial):
+
+$$
+\hat y_c = \frac{e^{o_c}}{\sum_{r=1}^{q} e^{o_r}}, \qquad l(\mathbf d,\hat{\mathbf y}) = -\sum_{c=1}^{q} d_c\log\hat y_c .
+$$
+
+::: {.callout-tip collapse="true"}
+## Mostrar a demonstração: a derivada da entropia cruzada com softmax
+Substituindo $\hat y_c$ em $l$ e usando $\sum_c d_c = 1$:
+$$
+l = \log\Big(\sum_{r} e^{o_r}\Big) - \sum_{c} d_c\,o_c
+\quad\Longrightarrow\quad
+\frac{\partial l}{\partial o_j} = \frac{e^{o_j}}{\sum_r e^{o_r}} - d_j = \hat y_j - d_j .
+$$
+O gradiente em relação ao preditor linear é a simples diferença entre a probabilidade ajustada e a observada, em estreita simetria com o vetor escore dos MLGs canônicos.
+:::
+
+## 3. Por que a não linearidade é indispensável
+
+Empilhar camadas **sem** ativação não linear não adianta: duas transformações afins colapsam em uma só,
+
+$$
+\mathbf O = (\mathbf X\mathbf W^{(1)} + \mathbf 1\mathbf b^{(1)\top})\mathbf W^{(2)} + \mathbf 1\mathbf b^{(2)\top} = \mathbf X\underbrace{\mathbf W^{(1)}\mathbf W^{(2)}}_{\mathbf W^*} + \mathbf 1\mathbf b^{*\top},
+$$
+
+ou seja, um modelo linear de camada única. A função de ativação não linear após cada camada oculta é o que transforma a rede em um **aproximador universal**.
+
+### Interativo: funções de ativação e suas derivadas
+
+O algoritmo de gradiente precisa de $g'(u)$. Escolha a função e a inclinação $\beta$:
+
+```{ojs}
+//| echo: false
+viewof fn = Inputs.radio(["Logística (sigmoide)", "Tangente hiperbólica", "ReLU"], {label: "Função", value: "Logística (sigmoide)"})
+viewof beta = Inputs.range([0.25, 3], {step: 0.25, value: 1, label: "Inclinação β"})
+act = {
+  const sig = u => 1 / (1 + Math.exp(-beta * u));
+  const xs = d3.range(-6, 6.01, 0.05);
+  return xs.flatMap(u => {
+    let g, dg;
+    if (fn === "Logística (sigmoide)") { g = sig(u); dg = beta * g * (1 - g); }
+    else if (fn === "Tangente hiperbólica") { g = Math.tanh(beta * u); dg = beta * (1 - g * g); }
+    else { g = Math.max(0, u); dg = u > 0 ? 1 : 0; }
+    return [{u, valor: g, curva: "g(u)"}, {u, valor: dg, curva: "g′(u)"}];
+  });
+}
+Plot.plot({
+  height: 300, width: Math.max(width, 420), style: {fontSize: "13px"},
+  x: {label: "u (potencial de ativação)", grid: true},
+  y: {label: null, grid: true, domain: fn === "ReLU" ? [-0.2, 6] : [-1.1, Math.max(1.1, beta + 0.1)]},
+  color: {domain: ["g(u)", "g′(u)"], range: ["#2e7d4f", "#B97F14"], legend: true},
+  marks: [Plot.ruleY([0]), Plot.ruleX([0]), Plot.line(act, {x: "u", y: "valor", stroke: "curva", strokeWidth: 2.5})]
+})
+```
+
+Repare que, na sigmoide, $g'(u) = \beta\,g(u)[1-g(u)]$ quase **zera** quando $|u|$ é grande (saturação). Na ReLU a derivada vale 1 para todo $u > 0$, o que reduz o desvanecimento do gradiente em redes profundas.
+
+## 4. O Perceptron Multicamadas e a retropropagação
+
+Num PMC, a informação flui da entrada para a saída sem ciclos (*feed-forward*). O ajuste dos pesos de todas as camadas é feito pela **retropropagação do erro** (Rumelhart, Hinton e Williams, 1986), que é a regra da cadeia aplicada camada por camada.
+
+**Camada de saída.** O gradiente local do neurônio $j$ é
+$$
+\delta^{(L_m)}_j = \left(d_j - y^{(L_m)}_j\right)g'\!\left(I^{(L_m)}_j\right),
+\qquad
+w^{(L_m)}_{i,j}(t+1) = w^{(L_m)}_{i,j}(t) + \eta\,\delta^{(L_m)}_j\,y^{(L_m-1)}_i .
+$$
+
+**Camadas ocultas.** Não há valor desejado para um neurônio oculto, mas sua saída alimenta todos os neurônios da camada seguinte. Por isso o erro é **retropropagado**:
+$$
+\delta^{(L)}_j = \left(\sum_{r=1}^{n_{L+1}} \delta^{(L+1)}_r\,w^{(L+1)}_{j,r}\right) g'\!\left(I^{(L)}_j\right),
+\qquad
+w^{(L)}_{i,j}(t+1) = w^{(L)}_{i,j}(t) + \eta\,\delta^{(L)}_j\,y^{(L-1)}_i .
+$$
+
+**Acelerando e estabilizando.**
+
+- **Momentum:** soma-se uma fração $\alpha$ da atualização anterior, o que amortece oscilações e acelera a descida em direções persistentes.
+- **Métodos de segunda ordem:** Levenberg-Marquardt, $\mathbf W^{(m+1)} = \mathbf W^{(m)} - (\mathbf J^\top\mathbf J + \mu\mathbf I)^{-1}\mathbf J^\top\mathbf e$, e o quasi-Newton **BFGS**, usado pelo pacote `nnet` do R.
+- **Inicialização de Xavier:** para que a variância dos sinais não exploda nem desapareça entre camadas, $\sigma^2 = 2/(n_{in} + n_{out})$ (Glorot e Bengio, 2010).
+
+## 5. Generalização e regularização
+
+Como na seleção de MLGs (qualidade de ajuste × parcimônia), aumentar sem limite o número de neurônios reduz o erro de treino mas piora a predição de novas observações (**sobreajuste**). As ferramentas principais:
+
+- **Validação cruzada k-fold** para escolher hiperparâmetros;
+- **Parada antecipada** (*early stopping*) no mínimo da curva de validação;
+- **Decaimento de pesos** (regularização $\ell_2$): $L_{\text{reg}} = L + \tfrac{\lambda}{2}\lVert\mathbf W\rVert_F^2$, o que leva à atualização $\mathbf W^{(t+1)} = (1-\eta\lambda)\mathbf W^{(t)} - \eta\nabla L$;
+- **Dropout:** cada neurônio oculto é anulado com probabilidade $p$ durante o treino.
+
+| Problema | Neurônios de saída | Ativação na saída | Perda |
+|---|---|---|---|
+| Regressão contínua | 1 por resposta | Identidade | Erro quadrático médio |
+| Classificação binária | 1 | Logística | Entropia cruzada binária |
+| Classificação multiclasse | 1 por categoria | Softmax | Entropia cruzada multinomial |
+
+## 6. Aplicação: recomendação de culturas
+
+O *Crop Recommendation Dataset* tem 2.200 observações de 22 culturas (100 por cultura) e 7 covariáveis: N, P e K do solo, temperatura, umidade, pH e chuva.
+
+**Por que padronizar as covariáveis?** A chuva varia de 20 a 299 mm, enquanto o pH fica entre 3,5 e 9,9. Na escala bruta, (a) os potenciais ficam grandes, a sigmoide **satura** e o gradiente se anula; e (b) com regularização $\ell_2$, variáveis de pequena amplitude, como o pH, precisam de pesos grandes e são **penalizadas desproporcionalmente**. Por isso usa-se o escore-z, $\tilde x_i = (x_i - \bar x_i)/s_i$, calculado só com o treino.
+
+**Resultados no teste** (440 amostras):
+
+| Modelo | Acurácia | Kappa |
+|---|---|---|
+| **PMC escrito do zero** (64-32, ReLU, Momentum, L2) | **0,9886** | **0,9881** |
+| `nnet` (15 neurônios sigmoides, BFGS) | 0,9841 | 0,9833 |
+| `caret` (nnet ajustado por validação cruzada) | 0,9773 | 0,9762 |
+
+A rede escrita do zero acertou 435 de 440 amostras; os 5 erros ocorreram entre culturas de nichos edafoclimáticos parecidos (milho e algodão, arroz e juta, feijão-guandu e feijão).
+
+![Painel de resultados: matriz de confusão, convergência da perda e comparação entre modelos.](../../../images/projects/crop-panel-pt.png){.lightbox}
+
+## Para levar
+
+1. Um neurônio é um **MLG**: preditor linear + função de ativação (inversa da ligação).
+2. Softmax + entropia cruzada é o **modelo logístico multinomial**, e seu gradiente é simplesmente $\hat y - d$.
+3. Sem ativação não linear, camadas empilhadas **colapsam** em um modelo linear.
+4. A retropropagação é a **regra da cadeia** aplicada da saída para a entrada.
+5. Padronizar as covariáveis e regularizar os pesos são passos essenciais para uma rede estável que generaliza bem.
+
+*Referências principais:* Rosenblatt (1958); Widrow e Hoff (1960); Rumelhart, Hinton e Williams (1986); Glorot e Bengio (2010); Srivastava et al. (2014); Venables e Ripley (2002); Cordeiro, Demétrio e Moral (2022), *Modelos Lineares Generalizados e Aplicações*; Zhang et al. (2023), *Dive into Deep Learning*; Neves (2026), notas de aula da disciplina ELT 574 (UFV). A lista completa está na [apostila em PDF](https://github.com/raruizc/neural-network-crop-recommendation/blob/main/docs/neural_networks_theory_pt.pdf).
